@@ -1,46 +1,93 @@
 # Multi-Modal GNN for Cross-Chip Timing Prediction and Physical Congestion Visualization
 
-This repository contains the source code for our Final Year Project (FYP) at the Chinese University of Hong Kong (CUHK). The project focuses on accelerating Static Timing Analysis (STA) by predicting Critical Path Length (CPL) and Arrival Time using a hybrid deep learning architecture that integrates logical topology, physical layout, and bidirectional feature propagation.
+![Python](https://img.shields.io/badge/Python-3.8+-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?logo=pytorch&logoColor=white)
+![DGL](https://img.shields.io/badge/DGL-1.1+-008080)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
-## 🚀 Key Innovations
+A cross-chip Static Timing Analysis (STA) acceleration framework developed at **The Chinese University of Hong Kong (CUHK)**. It predicts Critical Path Length (CPL) and endpoint arrival times using a hybrid deep learning architecture that fuses **logical netlist topology**, **physical DEF layout coordinates**, and **bidirectional feature propagation**.
 
-Building upon initial research on single-design prediction, this project introduces a "cross-chip" capable architecture with five core innovations:
+---
 
-1.  **Physical-Aware Graph Construction**: Unlike pure logical graphs, our `graph_builder.py` incorporates physical coordinates from DEF files. We utilize **Exponentially Decaying Manhattan Distance** to weight edges, accurately reflecting the impact of physical placement on timing.
-2.  **Hybrid Neural Architecture**: Integration of GNN (for logical topology), CNN (for 2D layout patterns), and BPN (Bidirectional Propagation Network) for refined node-level feature spreading.
-3.  **NUIAT Differentiation Mechanism**: A novel attention-based mechanism that leverages a temperature-scaled Softmax and real arrival times to guide BPN seed distribution.
-4.  **Pairwise Ranking Loss**: To overcome the magnitude differences in absolute delay across different chips (e.g., Ibex vs. AES), we implemented a Ranking Loss. This enables the model to focus on relative timing criticalities, achieving SOTA results with a **Kendall's Tau of 0.496** on cross-chip tasks.
-5.  **Interpretability & Visualization**: Development of 2D physical heatmap projection technology to visualize timing congestion and bottleneck areas directly on the chip layout.
+## Key Innovations
 
-## 📂 Repository Structure
+1. **Physical-Aware Graph Construction (`graph_builder.py`)**: Incorporates physical placement coordinates from DEF files and weights graph edges with **Exponentially Decaying Manhattan Distance**, capturing spatial layout effects on timing delay.
+2. **Hybrid Multi-Modal Architecture**: Combines a **GNN** (logical topology), **CNN** (2D physical layout maps), and **BPN** (Bidirectional Propagation Network) for node-level timing feature propagation.
+3. **NUIAT Differentiation Mechanism**: Attention-based temperature-scaled Softmax with real arrival times to guide BPN seed distribution under non-uniform input arrival times.
+4. **Pairwise Ranking Loss for Cross-Chip Generalization**: Mitigates absolute delay scale differences across heterogeneous chip designs (e.g., Ibex vs. AES), focusing optimization on relative timing criticality (**Kendall's Tau = 0.496** cross-chip).
+5. **Physical Congestion Visualization**: Projects predicted timing criticality back onto 2D chip layouts as interpretable heatmaps to highlight timing bottlenecks.
+
+---
+
+## Congestion Visualization Examples
+
+| Ibex Design Heatmap | AES Design Heatmap |
+| :---: | :---: |
+| ![Ibex Heatmap](results/vis/heatmaps/ibex_heatmap.png) | ![AES Heatmap](results/vis/heatmaps/my_design_heatmap.png) |
+
+---
+
+## Quantitative Results
+
+- **Single-Design Prediction**: Achieved $R^2 \approx 0.9294$ on fixed designs with teacher-pool conditioning.
+- **Cross-Chip Generalization**: Generalized across heterogeneous designs (**Ibex + AES**) with **Kendall's Tau = 0.496**, significantly outperforming MSE-based baselines.
+
+---
+
+## Repository Structure
 
 ```text
-.
+EDA-project/
 ├── configs/                # YAML configurations for benchmarks, datasets, and models
 ├── data/                   # Benchmarks (Ibex, AES) and STA timing report paths
 ├── eda_flow/               # TCL/Shell scripts for synthesis and P&R
 ├── experiments/            # Automation scripts for multi-design execution
+├── results/vis/heatmaps/   # Generated physical congestion heatmaps
 ├── src/
-│   ├── eda_parser/         # Custom parsers for .v, .def, .lib, and timing reports
+│   ├── dataset/            # Dataset construction and schema utilities
+│   ├── eda_parser/         # Parsers for .v, .def, .lib, and timing reports
 │   ├── features/           # Feature engineering (graph_builder.py, cnn_maps.py)
+│   ├── labels/             # CPL label extraction and mapping
 │   ├── models/             # GNN, CNN, BPN, and FusionRegressor architectures
-│   ├── training/           # Training loops with CPL and Ranking Loss
+│   ├── training/           # Training loops with CPL and Pairwise Ranking Loss
 │   └── vis/                # Heatmap generation and visualization tools
-└── requirements.txt        # Project dependencies (Torch, DGL, etc.)
+├── tests/                  # Unit tests
+└── requirements.txt        # Python dependencies
+```
 
-🛠️ InstallationEnsure you have a Python 3.8+ environment. Install the dependencies using:Bashpip install -r requirements.txt
+---
 
-Core dependencies include:
-PyTorch >= 2.0.1
-DGL >= 1.1 (Deep Graph Library)NumPy, SciPy, Pandas, NetworkX
+## Installation
 
-🚀 Usage
-1. Data Preparation & EDA FlowTo run the underlying EDA flow (synthesis and P&R) for all designs defined in configs/benches.yaml:
-python experiments/run_all_flows.py
-2. Model TrainingTo train the cross-chip prediction model using the combined dataset:
-python -m src.training.train_cpl.py --config configs/model.yaml
-3. VisualizationGenerate timing criticality heatmaps for a specific design:
-python src/vis/plot_heatmap.py
+Python 3.8+ is recommended:
 
-📊 PerformanceSingle Design: Achieved an $R^2 \approx 0.9294$ on fixed designs using teacher-pool conditioning.
-Cross-Chip: Successfully generalized across heterogenous designs (Ibex + AES) with a Kendall's Tau of 0.496, significantly outperforming MSE-based baselines.
+```bash
+pip install -r requirements.txt
+```
+
+Core dependencies: `PyTorch >= 2.0.1`, `DGL >= 1.1`, `NumPy`, `SciPy`, `Pandas`, `NetworkX`.
+
+---
+
+## Usage
+
+1. **Data Preparation & EDA Flow** (synthesis and P&R for designs in `configs/benches.yaml`):
+   ```bash
+   python experiments/run_all_flows.py
+   ```
+
+2. **Model Training** (cross-chip timing prediction):
+   ```bash
+   python -m src.training.train_cpl --config configs/model.yaml
+   ```
+
+3. **Congestion Heatmap Visualization**:
+   ```bash
+   python src/vis/plot_heatmap.py
+   ```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
