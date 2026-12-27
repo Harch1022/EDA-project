@@ -1,0 +1,3 @@
+# Exclude hardware benchmark RTL files from GitHub language statistics
+data/** linguist-vendored
+*.v linguist-vendored
